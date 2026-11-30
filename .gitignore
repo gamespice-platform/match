@@ -33,3 +33,7 @@ Thumbs.db
 /addons/gs_spectate
 /addons/gs_sql
 /addons/gs_voice
+
+# Local addon symlinks for the suites; never committed.
+/addons/gs_camera
+/addons/gs_save
