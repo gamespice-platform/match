@@ -176,28 +176,7 @@ func _test_scoreboard() -> void:
 		"players tied on everything are ordered by key, not by iteration order",
 		"%s,%s,%s" % [order[0].key, order[1].key, order[2].key]
 	)
-
-	# ranked() is the script sort's order whichever path runs it (the native one when GameSpice Sim is loaded).
-	var crowd := GSScoreboard.new()
-	add_child(crowd)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 64
-	for i in 64:
-		var rec := crowd.record_for("p%d" % rng.randi_range(0, 999))
-		rec.score = rng.randi_range(0, 3)
-		rec.kills = rng.randi_range(0, 2)
-		rec.deaths = rng.randi_range(0, 2)
-	var fast := crowd.ranked()
-	var slow := crowd.ranked_script()
-	var same := fast.size() == slow.size()
-	for i in range(mini(fast.size(), slow.size())):
-		same = same and fast[i] == slow[i]
-	_check(same, "ranked() matches the script sort on 64 tied-heavy records")
-	crowd.native_rank = false
-	_check(crowd.ranked() == slow, "native_rank = false sorts in script")
-	crowd.queue_free()
-	remove_child(crowd)
-
+	ScoreboardRankChecks.run(self)
 	board.queue_free()
 	remove_child(board)
 	tied.queue_free()

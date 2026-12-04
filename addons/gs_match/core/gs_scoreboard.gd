@@ -330,8 +330,8 @@ func _ranked_native(records: Array[GSPlayerScore]) -> Array[GSPlayerScore]:
 		_rank_kills[i] = record.kills
 		_rank_deaths[i] = record.deaths
 		_rank_keys[i] = record.key
-	var order: PackedInt32Array = _ranker.call(&"order", _rank_scores, _rank_kills, _rank_deaths, _rank_keys)
-	var out: Array[GSPlayerScore] = []
+	var order: PackedInt32Array = _ranker.call(&"order", _rank_scores, _rank_kills, _rank_deaths, _rank_keys)  # perf-lint: allow dynamic_call the native ranker is reached by name only
+	var out: Array[GSPlayerScore] = []  # perf-lint: allow alloc the ranked list is the return value
 	out.resize(order.size())
 	for i in range(order.size()):
 		out[i] = records[order[i]]
