@@ -16,7 +16,7 @@ Every place two things could be equal has an explicit tie-break:
 
 | Decision | Tie-break | Why |
 | --- | --- | --- |
-| `GSScoreboard.ranked` | player key | Otherwise players visibly swap places on a client |
+| `GSScoreboard.ranked` | player key | Otherwise players visibly swap places on a client. Natively `GSSimScoreRank` (GameSpice Sim, `native_rank`); the script sort stays the specification |
 | `GSSpawnSelector.choose` | node name | A symmetric map ties on nearly every point |
 | `GSTeamManager.smallest_team` | lower team id | Server and client must agree who is on which side |
 | `GSTeamManager._balance_candidate` | player key | Two machines must move the same person |

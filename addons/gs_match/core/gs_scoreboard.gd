@@ -36,6 +36,16 @@ var evicted: int = 0
 var _evict_warn_ms: int = -1
 var _evict_unwarned: int = 0
 
+## Whether [method ranked] sorts in GameSpice Sim's `GSSimScoreRank` when that library is loaded: the same order as the
+## script sort, found natively. A game binds this to a cvar; false keeps the script sort.
+var native_rank: bool = true
+
+var _ranker: RefCounted = null
+var _rank_scores := PackedInt64Array()
+var _rank_kills := PackedInt64Array()
+var _rank_deaths := PackedInt64Array()
+var _rank_keys := PackedStringArray()
+
 ## key -> [GSPlayerScore].
 var _records: Dictionary = {}
 
@@ -296,7 +306,39 @@ func present_count() -> int:
 ## visibly swap places for no reason.
 func ranked() -> Array[GSPlayerScore]:
 	var out := players()
+	if native_rank and out.size() > 1:
+		if _ranker == null and ClassDB.class_exists(&"GSSimScoreRank"):
+			_ranker = ClassDB.instantiate(&"GSSimScoreRank")
+		if _ranker != null:
+			return _ranked_native(out)
+	return _sorted_script(out)
 
+
+## [method ranked] by the script sort alone: the specification the native order is held to, and what runs without GameSpice Sim.
+func ranked_script() -> Array[GSPlayerScore]:
+	return _sorted_script(players())
+
+
+func _ranked_native(records: Array[GSPlayerScore]) -> Array[GSPlayerScore]:
+	_rank_scores.resize(records.size())
+	_rank_kills.resize(records.size())
+	_rank_deaths.resize(records.size())
+	_rank_keys.resize(records.size())
+	for i in range(records.size()):
+		var record := records[i]
+		_rank_scores[i] = record.score
+		_rank_kills[i] = record.kills
+		_rank_deaths[i] = record.deaths
+		_rank_keys[i] = record.key
+	var order: PackedInt32Array = _ranker.call(&"order", _rank_scores, _rank_kills, _rank_deaths, _rank_keys)
+	var out: Array[GSPlayerScore] = []
+	out.resize(order.size())
+	for i in range(order.size()):
+		out[i] = records[order[i]]
+	return out
+
+
+static func _sorted_script(out: Array[GSPlayerScore]) -> Array[GSPlayerScore]:
 	out.sort_custom(func(a: GSPlayerScore, b: GSPlayerScore) -> bool:
 		if a.score != b.score:
 			return a.score > b.score
