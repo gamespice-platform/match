@@ -4,9 +4,22 @@ The match loop for a Godot 4 multiplayer game: warmup, rounds, scoring, teams, s
 
 > gs-match is a [GameSpice](https://gamespice.net) addon under MIT, built with Claude Code, with a headless suite at `examples/match_selftest.tscn`. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, and most of their rounds are driven by it.
 
-## Install
+## Install / Getting started
 
 Copy `addons/gs_match/` and `addons/gs_core/` into your project and enable both under **Project > Project Settings > Plugins**.
+
+```bash
+git clone https://github.com/gamespice-platform/match
+cp -r match/addons/gs_match your-project/addons/   # then enable the plugin
+```
+
+## What it does
+
+| Topic | What it does |
+| --- | --- |
+| How a match runs | A match is a state machine: `WARMUP`, `COUNTDOWN`, `LIVE`, `INTERMISSION`, `MATCH_END`. |
+| Spawning | The default picks the available point furthest from the nearest enemy. |
+| More | [docs/design.md](docs/design.md) explains the choices and [docs/history.md](docs/history.md) lists bugs worth recognising if they return. |
 
 ## Use
 
@@ -136,6 +149,11 @@ These games vendor it:
 - [Wipeout](https://zeesgames.com/wipeout)
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/design.md`](docs/design.md): Design.
+- [`docs/history.md`](docs/history.md): History.
 
 ## Status
 
