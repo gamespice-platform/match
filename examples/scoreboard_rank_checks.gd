@@ -54,6 +54,7 @@ static func _check_table(test: Node) -> void:
 		board.native_table = false
 		same = same and fast == [board.best_score(), board.present_count(), board.count_on(1), board.count_on(2)]
 		same = same and (near or board.best_score() < limit)
+	same = same and (ClassDB.class_exists(GSScoreboard.TABLE_CLASS) or OS.has_environment("CI"))
 	test._check(same, "the native score table answers as the script does over 400 changes")
 	test.remove_child(board)
 	board.queue_free()
