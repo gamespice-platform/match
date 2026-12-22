@@ -13,7 +13,7 @@ extends "res://examples/match_selftest_base.gd"
 ## player someone else's kills, an autobalancer that switches the same person twice,
 ## and two machines that disagree about which spawn point was chosen.
 
-const CHECKS := 178
+const CHECKS := 179
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that

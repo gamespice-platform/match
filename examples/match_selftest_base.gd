@@ -103,7 +103,7 @@ func _free_spawns(points: Array[GSSpawnPoint]) -> void:
 		remove_child(point)
 
 
-# --- Idle ------------------------------------------------------------------
+# Idle.
 
 ## The idle look runs once a second: a silent player is told once per idle period, within a second of the
 ## threshold, and one who keeps acting never is.
