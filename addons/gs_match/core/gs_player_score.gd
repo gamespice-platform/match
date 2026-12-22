@@ -157,7 +157,7 @@ func note_extra() -> void:
 ## Starts writing to [param table] with every counter as it stands. [GSScoreboard] calls it.
 func join_table(table: RefCounted) -> void:
 	_table = table
-	_row = table.call(&"add", key)
+	_row = table.call(&"add", key)  # perf-lint: allow dynamic_call on a write only; gs-sim may be absent
 	_put(0, team)
 	_put(1, kills)
 	_put(2, deaths)
@@ -171,14 +171,14 @@ func join_table(table: RefCounted) -> void:
 ## Gives the row back and stops writing: a record the scoreboard forgot is only its holder's.
 func leave_table() -> void:
 	if _table != null:
-		_table.call(&"remove", _row)
+		_table.call(&"remove", _row)  # perf-lint: allow dynamic_call on a write only; gs-sim may be absent
 	_table = null
 	_row = -1
 
 
 ## Column numbers are GSSimScoreTable's TEAM .. SPECTATING at API 1, which [GSScoreboard] checks.
 func _put(column: int, value: int) -> void:
-	_table.call(&"put", _row, column, value)
+	_table.call(&"put", _row, column, value)  # perf-lint: allow dynamic_call on a write only; gs-sim may be absent
 
 
 func to_dictionary() -> Dictionary:

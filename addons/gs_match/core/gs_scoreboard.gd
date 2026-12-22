@@ -249,7 +249,7 @@ func add_team_score(team: int, points: int) -> void:
 
 	_team_scores[team] = int(_team_scores.get(team, 0)) + points
 	if _table != null:
-		_table.call(&"put_team", team, _team_scores[team])
+		_table.call(&"put_team", team, _team_scores[team])  # perf-lint: allow dynamic_call on a write only; gs-sim may be absent
 
 
 func team_score(team: int) -> int:
@@ -298,7 +298,7 @@ func players_on(team: int) -> Array[GSPlayerScore]:
 ## How many present, playing records are on [param team]; [method players_on] without the list.
 func count_on(team: int) -> int:
 	if native_table and _table != null:
-		return _table.call(&"count_on", team)
+		return _table.call(&"count_on", team)  # perf-lint: allow dynamic_call one call for a walk of the records; gs-sim may be absent
 	var n := 0
 	for key: String in _records:
 		var record: GSPlayerScore = _records[key]
@@ -309,7 +309,7 @@ func count_on(team: int) -> int:
 
 func present_count() -> int:
 	if native_table and _table != null:
-		return _table.call(&"present_count")
+		return _table.call(&"present_count")  # perf-lint: allow dynamic_call one call for a walk of the records; gs-sim may be absent
 	var n := 0
 	for key: String in _records:
 		var record: GSPlayerScore = _records[key]
@@ -381,7 +381,7 @@ func leader() -> GSPlayerScore:
 ## The highest score any single player has. For a score-limit win condition.
 func best_score() -> int:
 	if native_table and _table != null:
-		return _table.call(&"best_score")
+		return _table.call(&"best_score")  # perf-lint: allow dynamic_call one call for a walk of the records; gs-sim may be absent
 	var best := 0
 	for key: String in _records:
 		var record: GSPlayerScore = _records[key]
@@ -394,7 +394,7 @@ func best_score() -> int:
 ## counts players and one that counts teams alike; without the native table it is always true, and the rule walks.
 func near_limit(limit: int) -> bool:
 	if native_table and _table != null:
-		return _table.call(&"near", limit)
+		return _table.call(&"near", limit)  # perf-lint: allow dynamic_call one call for a walk of the records; gs-sim may be absent
 	return true
 
 
@@ -421,7 +421,7 @@ func _drop(key: String) -> void:
 func _clear_team_scores() -> void:
 	_team_scores.clear()
 	if _table != null:
-		_table.call(&"clear_teams")
+		_table.call(&"clear_teams")  # perf-lint: allow dynamic_call on a write only; gs-sim may be absent
 
 
 func leading_team() -> int:
