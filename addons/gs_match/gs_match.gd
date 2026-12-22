@@ -893,11 +893,10 @@ func spawn_protection_ticks() -> int:
 # --- Idle ------------------------------------------------------------------
 
 func _check_idle(current_tick: int) -> void:
-	if config.idle_seconds <= 0.0 or state != State.LIVE:
+	# A look a second: idling is told in tens of seconds, and nothing else here needs every player.
+	if config.idle_seconds <= 0.0 or state != State.LIVE or current_tick % maxi(config.tick_rate, 1) != 0:
 		return
-
 	var threshold := int(config.idle_seconds * float(config.tick_rate))
-
 	for record in scoreboard.present_players():
 		if current_tick - record.last_active_tick < threshold:
 			continue
