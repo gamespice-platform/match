@@ -154,7 +154,7 @@ func _round_outcome(
 	teams: GSTeamManager,
 	elapsed_sec: float
 ) -> Outcome:
-	if score_limit > 0:
+	if score_limit > 0 and scoreboard.near_limit(score_limit):
 		if team_based and teams != null and teams.is_team_mode():
 			for id in teams.playing_team_ids():
 				if scoreboard.team_score(id) >= score_limit:

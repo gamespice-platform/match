@@ -40,6 +40,17 @@ var _evict_unwarned: int = 0
 ## script sort, found natively. A game binds this to a cvar; false keeps the script sort.
 var native_rank: bool = true
 
+## Whether the questions asked every tick ([method best_score], [method present_count], [method count_on], whether a score
+## limit is near) are answered by GameSpice Sim's `GSSimScoreTable` when that library is loaded. The records write to it as
+## they change whatever this says, so it can be switched in the middle of a match; false walks the records in script.
+var native_table: bool = true
+
+const TABLE_CLASS := &"GSSimScoreTable"
+## The class's level this file is written for.
+const TABLE_API := 1
+
+var _table: RefCounted = _make_table()
+
 var _ranker: RefCounted = null
 var _rank_scores := PackedInt64Array()
 var _rank_kills := PackedInt64Array()
@@ -71,6 +82,8 @@ func record_for(key: String, display_name: String = "") -> GSPlayerScore:
 
 	record = GSPlayerScore.make(key, display_name)
 	_records[key] = record
+	if _table != null:
+		record.join_table(_table)
 	player_added.emit(record)
 	return record
 
@@ -106,7 +119,7 @@ func leave(key: String) -> void:
 
 
 func forget(key: String) -> void:
-	_records.erase(key)
+	_drop(key)
 
 
 ## Drops the longest-absent records to make room.
@@ -130,7 +143,7 @@ func _evict_absent() -> void:
 			< (_records[b] as GSPlayerScore).last_active_tick
 	)
 
-	_records.erase(absent[0])
+	_drop(absent[0])
 	evicted += 1
 	_evict_unwarned += 1
 	_warn_full("scoreboard full: absent players' scores evicted (raise max_records, 0 = unlimited)")
@@ -223,6 +236,7 @@ func note_objective(
 ) -> void:
 	var record := record_for(key)
 	record.extra[counter] = int(record.extra.get(counter, 0)) + 1
+	record.note_extra()
 	record.score += points
 	record.last_active_tick = tick
 	add_team_score(record.team, points)
@@ -234,6 +248,8 @@ func add_team_score(team: int, points: int) -> void:
 		return
 
 	_team_scores[team] = int(_team_scores.get(team, 0)) + points
+	if _table != null:
+		_table.call(&"put_team", team, _team_scores[team])
 
 
 func team_score(team: int) -> int:
@@ -281,6 +297,8 @@ func players_on(team: int) -> Array[GSPlayerScore]:
 
 ## How many present, playing records are on [param team]; [method players_on] without the list.
 func count_on(team: int) -> int:
+	if native_table and _table != null:
+		return _table.call(&"count_on", team)
 	var n := 0
 	for key: String in _records:
 		var record: GSPlayerScore = _records[key]
@@ -290,6 +308,8 @@ func count_on(team: int) -> int:
 
 
 func present_count() -> int:
+	if native_table and _table != null:
+		return _table.call(&"present_count")
 	var n := 0
 	for key: String in _records:
 		var record: GSPlayerScore = _records[key]
@@ -360,12 +380,48 @@ func leader() -> GSPlayerScore:
 
 ## The highest score any single player has. For a score-limit win condition.
 func best_score() -> int:
+	if native_table and _table != null:
+		return _table.call(&"best_score")
 	var best := 0
 	for key: String in _records:
 		var record: GSPlayerScore = _records[key]
 		if record.present and not record.spectating:
 			best = maxi(best, record.score)
 	return best
+
+
+## Whether any player, or any team, is at [param limit]. False settles that no score limit is reached, under a rule that
+## counts players and one that counts teams alike; without the native table it is always true, and the rule walks.
+func near_limit(limit: int) -> bool:
+	if native_table and _table != null:
+		return _table.call(&"near", limit)
+	return true
+
+
+## The native table (`GSSimScoreTable`) every record writes to, for a server that builds its score messages from it;
+## null when the library lacks it or [member native_table] is off. Read it, never write it.
+func score_table() -> RefCounted:
+	return _table if native_table else null
+
+
+static func _make_table() -> RefCounted:
+	if not ClassDB.class_exists(TABLE_CLASS) \
+			or ClassDB.class_get_integer_constant(TABLE_CLASS, &"API") != TABLE_API:
+		return null
+	return ClassDB.instantiate(TABLE_CLASS)
+
+
+func _drop(key: String) -> void:
+	var record: GSPlayerScore = _records.get(key)
+	if record != null:
+		record.leave_table()
+	_records.erase(key)
+
+
+func _clear_team_scores() -> void:
+	_team_scores.clear()
+	if _table != null:
+		_table.call(&"clear_teams")
 
 
 func leading_team() -> int:
@@ -388,21 +444,22 @@ func leading_team() -> int:
 func reset_scores() -> void:
 	for record in players():
 		record.reset()
-	_team_scores.clear()
+	_clear_team_scores()
 
 
 ## Drops absent records and zeroes everything. What a match end does.
 func reset_match() -> void:
 	for key in _records.keys():
 		if not (_records[key] as GSPlayerScore).present:
-			_records.erase(key)
+			_drop(key)
 
 	reset_scores()
 
 
 func clear() -> void:
-	_records.clear()
-	_team_scores.clear()
+	for key: String in _records.keys():
+		_drop(key)
+	_clear_team_scores()
 
 
 func describe() -> Dictionary:
