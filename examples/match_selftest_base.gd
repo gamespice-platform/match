@@ -101,3 +101,44 @@ func _free_spawns(points: Array[GSSpawnPoint]) -> void:
 	for point in points:
 		point.queue_free()
 		remove_child(point)
+
+
+# --- Idle ------------------------------------------------------------------
+
+## The idle look runs once a second: a silent player is told once per idle period, within a second of the
+## threshold, and one who keeps acting never is.
+func _test_player_idle() -> void:
+	_section("idle players")
+
+	var node := _make_match(_quick_rules())
+	node.config.idle_seconds = 2.0
+	node.start(0)
+	node.add_player("alice", "Alice", 0)
+	node.add_player("bob", "Bob", 0)
+	var from := _advance(node, 1, 150)
+	_check(node.state == GSMatch.State.LIVE, "the round is live")
+
+	node.note_activity("alice", from)
+	node.note_activity("bob", from)
+	var told: Array[String] = []
+	var ticks: Array[int] = []
+	var now := [from]
+	node.player_idle.connect(
+		func(key: String) -> void:
+			told.append(key)
+			ticks.append(now[0])
+	)
+
+	for tick in range(from, from + 5 * TICK_RATE):
+		now[0] = tick
+
+		if tick % (TICK_RATE / 2) == 0:
+			node.note_activity("alice", tick)
+
+		node.tick(tick)
+
+	_check(told == ["bob", "bob"], "only the silent player is told, once per idle period", str(told))
+	_check(not ticks.is_empty() and ticks[0] >= from + 2 * TICK_RATE and ticks[0] < from + 3 * TICK_RATE,
+		"within a second of the threshold", "%s from %d" % [str(ticks), from])
+	node.queue_free()
+	_done()

@@ -13,13 +13,13 @@ extends "res://examples/match_selftest_base.gd"
 ## player someone else's kills, an autobalancer that switches the same person twice,
 ## and two machines that disagree about which spawn point was chosen.
 
-const CHECKS := 175
+const CHECKS := 178
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
 ## bailed out early after a failed guard is counted as not finished on purpose. The CHECKS
 ## total is the other half — see docs/testing.md.
-const SECTIONS := 20
+const SECTIONS := 21
 
 
 func _ready() -> void:
@@ -28,8 +28,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	print("gs-match self-test")
-	print("")
+	print("gs-match self-test\n")
 
 	_test_teams()
 	_test_scoreboard()
@@ -51,6 +50,7 @@ func _run() -> void:
 	_test_begin_round_now()
 	_test_countdown_flow()
 	_test_freed_spawn_points()
+	_test_player_idle()
 
 	print("")
 	print("%d passed, %d failed" % [_passed, _failed])
