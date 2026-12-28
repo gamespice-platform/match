@@ -36,26 +36,11 @@ var evicted: int = 0
 var _evict_warn_ms: int = -1
 var _evict_unwarned: int = 0
 
-## Whether [method ranked] sorts in GameSpice Sim's `GSSimScoreRank` when that library is loaded: the same order as the
-## script sort, found natively. A game binds this to a cvar; false keeps the script sort.
-var native_rank: bool = true
+## The records' counters in GameSpice Sim (`GSSimScoreTable`). Each record writes to it as it changes, and the questions
+## asked every tick are answered from it.
+var _table: RefCounted = ClassDB.instantiate(&"GSSimScoreTable")
 
-## Whether the questions asked every tick ([method best_score], [method present_count], [method count_on], whether a score
-## limit is near) are answered by GameSpice Sim's `GSSimScoreTable` when that library is loaded. The records write to it as
-## they change whatever this says, so it can be switched in the middle of a match; false walks the records in script.
-var native_table: bool = true
-
-const TABLE_CLASS := &"GSSimScoreTable"
-## The class's level this file is written for.
-const TABLE_API := 1
-
-var _table: RefCounted = _make_table()
-
-var _ranker: RefCounted = null
-var _rank_scores := PackedInt64Array()
-var _rank_kills := PackedInt64Array()
-var _rank_deaths := PackedInt64Array()
-var _rank_keys := PackedStringArray()
+static var _ranker: Object = ClassDB.instantiate(&"GSSimScoreRank")
 
 ## key -> [GSPlayerScore].
 var _records: Dictionary = {}
@@ -82,8 +67,7 @@ func record_for(key: String, display_name: String = "") -> GSPlayerScore:
 
 	record = GSPlayerScore.make(key, display_name)
 	_records[key] = record
-	if _table != null:
-		record.join_table(_table)
+	record.join_table(_table)
 	player_added.emit(record)
 	return record
 
@@ -248,8 +232,7 @@ func add_team_score(team: int, points: int) -> void:
 		return
 
 	_team_scores[team] = int(_team_scores.get(team, 0)) + points
-	if _table != null:
-		_table.call(&"put_team", team, _team_scores[team])  # perf-lint: allow dynamic_call on a write only; gs-sim may be absent
+	_table.call(&"put_team", team, _team_scores[team])  # perf-lint: allow dynamic_call on a write only
 
 
 func team_score(team: int) -> int:
@@ -297,25 +280,11 @@ func players_on(team: int) -> Array[GSPlayerScore]:
 
 ## How many present, playing records are on [param team]; [method players_on] without the list.
 func count_on(team: int) -> int:
-	if native_table and _table != null:
-		return _table.call(&"count_on", team)  # perf-lint: allow dynamic_call one call for a walk of the records; gs-sim may be absent
-	var n := 0
-	for key: String in _records:
-		var record: GSPlayerScore = _records[key]
-		if record.present and not record.spectating and record.team == team:
-			n += 1
-	return n
+	return _table.call(&"count_on", team)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func present_count() -> int:
-	if native_table and _table != null:
-		return _table.call(&"present_count")  # perf-lint: allow dynamic_call one call for a walk of the records; gs-sim may be absent
-	var n := 0
-	for key: String in _records:
-		var record: GSPlayerScore = _records[key]
-		if record.present and not record.spectating:
-			n += 1
-	return n
+	return _table.call(&"present_count")  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Records sorted for display: score, then kills, then fewest deaths, then key.
@@ -325,51 +294,12 @@ func present_count() -> int:
 ## which differs between a server and a client and produces a scoreboard where players
 ## visibly swap places for no reason.
 func ranked() -> Array[GSPlayerScore]:
-	var out := players()
-	if native_rank and out.size() > 1:
-		if _ranker == null and ClassDB.class_exists(&"GSSimScoreRank"):
-			_ranker = ClassDB.instantiate(&"GSSimScoreRank")
-		if _ranker != null:
-			return _ranked_native(out)
-	return _sorted_script(out)
-
-
-## [method ranked] by the script sort alone: the specification the native order is held to, and what runs without GameSpice Sim.
-func ranked_script() -> Array[GSPlayerScore]:
-	return _sorted_script(players())
-
-
-func _ranked_native(records: Array[GSPlayerScore]) -> Array[GSPlayerScore]:
-	_rank_scores.resize(records.size())
-	_rank_kills.resize(records.size())
-	_rank_deaths.resize(records.size())
-	_rank_keys.resize(records.size())
-	for i in range(records.size()):
-		var record := records[i]
-		_rank_scores[i] = record.score
-		_rank_kills[i] = record.kills
-		_rank_deaths[i] = record.deaths
-		_rank_keys[i] = record.key
-	var order: PackedInt32Array = _ranker.call(&"order", _rank_scores, _rank_kills, _rank_deaths, _rank_keys)  # perf-lint: allow dynamic_call the native ranker is reached by name only
 	var out: Array[GSPlayerScore] = []  # perf-lint: allow alloc the ranked list is the return value
-	out.resize(order.size())
-	for i in range(order.size()):
-		out[i] = records[order[i]]
+	out.assign(_ranker.call(&"ranked", players()))  # perf-lint: allow dynamic_call a native class reached by name
 	return out
 
 
-static func _sorted_script(out: Array[GSPlayerScore]) -> Array[GSPlayerScore]:
-	out.sort_custom(func(a: GSPlayerScore, b: GSPlayerScore) -> bool:
-		if a.score != b.score:
-			return a.score > b.score
-		if a.kills != b.kills:
-			return a.kills > b.kills
-		if a.deaths != b.deaths:
-			return a.deaths < b.deaths
-		return a.key < b.key
-	)
 
-	return out
 
 
 ## The player in front, or null when nobody is.
@@ -380,35 +310,20 @@ func leader() -> GSPlayerScore:
 
 ## The highest score any single player has. For a score-limit win condition.
 func best_score() -> int:
-	if native_table and _table != null:
-		return _table.call(&"best_score")  # perf-lint: allow dynamic_call one call for a walk of the records; gs-sim may be absent
-	var best := 0
-	for key: String in _records:
-		var record: GSPlayerScore = _records[key]
-		if record.present and not record.spectating:
-			best = maxi(best, record.score)
-	return best
+	return _table.call(&"best_score")  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Whether any player, or any team, is at [param limit]. False settles that no score limit is reached, under a rule that
-## counts players and one that counts teams alike; without the native table it is always true, and the rule walks.
+## counts players and one that counts teams alike.
 func near_limit(limit: int) -> bool:
-	if native_table and _table != null:
-		return _table.call(&"near", limit)  # perf-lint: allow dynamic_call one call for a walk of the records; gs-sim may be absent
-	return true
+	return _table.call(&"near", limit)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-## The native table (`GSSimScoreTable`) every record writes to, for a server that builds its score messages from it;
-## null when the library lacks it or [member native_table] is off. Read it, never write it.
+## The native table (`GSSimScoreTable`) every record writes to, for a server that builds its score messages from it.
+## Read it, never write it.
 func score_table() -> RefCounted:
-	return _table if native_table else null
+	return _table
 
-
-static func _make_table() -> RefCounted:
-	if not ClassDB.class_exists(TABLE_CLASS) \
-			or ClassDB.class_get_integer_constant(TABLE_CLASS, &"API") != TABLE_API:
-		return null
-	return ClassDB.instantiate(TABLE_CLASS)
 
 
 func _drop(key: String) -> void:
@@ -420,8 +335,7 @@ func _drop(key: String) -> void:
 
 func _clear_team_scores() -> void:
 	_team_scores.clear()
-	if _table != null:
-		_table.call(&"clear_teams")  # perf-lint: allow dynamic_call on a write only; gs-sim may be absent
+	_table.call(&"clear_teams")  # perf-lint: allow dynamic_call on a write only
 
 
 func leading_team() -> int:

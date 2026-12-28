@@ -1,6 +1,6 @@
 class_name ScoreboardRankChecks
 extends RefCounted
-## ranked() is the script sort's order whichever path runs it (the native one when GameSpice Sim is loaded).
+## ranked() keeps its order under ties, and the table's answers match a plain walk of the records.
 
 
 static func run(test: Node) -> void:
@@ -14,19 +14,39 @@ static func run(test: Node) -> void:
 		rec.kills = rng.randi_range(0, 2)
 		rec.deaths = rng.randi_range(0, 2)
 	var fast := crowd.ranked()
-	var slow := crowd.ranked_script()
-	var same := fast.size() == slow.size()
-	for i in range(mini(fast.size(), slow.size())):
-		same = same and fast[i] == slow[i]
-	test._check(same, "ranked() matches the script sort on 64 tied-heavy records")
-	crowd.native_rank = false
-	test._check(crowd.ranked() == slow, "native_rank = false sorts in script")
+	var ordered := fast.size() == crowd.players().size()
+	for i in range(1, fast.size()):
+		ordered = ordered and _before(fast[i - 1], fast[i])
+	test._check(ordered, "ranked() is ordered on 64 tied-heavy records")
 	test.remove_child(crowd)
 	crowd.queue_free()
 	_check_table(test)
 
 
-## Each question answered from the native table is the script's, through every way a record changes.
+static func _before(a: GSPlayerScore, b: GSPlayerScore) -> bool:
+	if a.score != b.score:
+		return a.score > b.score
+	if a.kills != b.kills:
+		return a.kills > b.kills
+	if a.deaths != b.deaths:
+		return a.deaths < b.deaths
+	return a.key < b.key
+
+
+## Best score, records present, and those on teams 1 and 2, by a walk of the records.
+static func _walked(board: GSScoreboard) -> Array:
+	var out := [0, 0, 0, 0]
+	for record in board.players():
+		if not record.present or record.spectating:
+			continue
+		out[0] = maxi(out[0], record.score)
+		out[1] += 1
+		if record.team == 1 or record.team == 2:
+			out[1 + record.team] += 1
+	return out
+
+
+## Each question answered from the table is a plain walk's, through every way a record changes.
 static func _check_table(test: Node) -> void:
 	var board := GSScoreboard.new()
 	test.add_child(board)
@@ -48,13 +68,10 @@ static func _check_table(test: Node) -> void:
 		if step == 300:
 			board.reset_match()
 		var limit := rng.randi_range(1, 60)
-		board.native_table = true
 		var fast := [board.best_score(), board.present_count(), board.count_on(1), board.count_on(2)]
 		var near := board.near_limit(limit)
-		board.native_table = false
-		same = same and fast == [board.best_score(), board.present_count(), board.count_on(1), board.count_on(2)]
+		same = same and fast == _walked(board)
 		same = same and (near or board.best_score() < limit)
-	same = same and (ClassDB.class_exists(GSScoreboard.TABLE_CLASS) or OS.has_environment("CI"))
-	test._check(same, "the native score table answers as the script does over 400 changes")
+	test._check(same, "the native score table answers as a walk of the records does over 400 changes")
 	test.remove_child(board)
 	board.queue_free()
