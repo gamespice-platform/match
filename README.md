@@ -4,6 +4,14 @@ The match loop for a Godot 4 multiplayer game: warmup, rounds, scoring, teams, s
 
 > gs-match is a [GameSpice](https://gamespice.net) addon under MIT, built with Claude Code, with a headless suite at `examples/match_selftest.tscn`. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, and most of their rounds are driven by it.
 
+## In game
+
+Rounds, teams, scores and the kill feed come from this addon. The games draw them.
+
+| ![team scoreboard](https://raw.githubusercontent.com/zees-games/game-prop-hunt/main/docs/screenshots/scoreboard.png) | ![round clock, team score and kill feed](https://raw.githubusercontent.com/zees-games/game-fatal-contact/main/docs/screenshots/firefight.jpg) |
+| --- | --- |
+| Prop Hunt: team scoreboard | Fatal Contact: round clock, team score and kill feed |
+
 ## Install / Getting started
 
 Copy `addons/gs_match/` and `addons/gs_core/` into your project and enable both under **Project > Project Settings > Plugins**.
