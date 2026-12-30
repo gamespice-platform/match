@@ -20,5 +20,5 @@ addons/gs_match/rules/gs_match_rules.gd::long_block	6
 addons/gs_match/rules/gs_rules_elimination.gd::long_block	2
 addons/gs_match/spawn/gs_spawn_point.gd::long_block	3
 addons/gs_match/spawn/gs_spawn_selector.gd::long_block	5
-examples/match_selftest.gd::banner	10
+examples/match_selftest.gd::banner	8
 examples/match_selftest.gd::long_block	4

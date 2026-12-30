@@ -464,62 +464,9 @@ func seconds_remaining(tick: int = -1) -> float:
 ##
 ## The only thing that moves the match. Call it from whatever already runs at tick
 ## rate — the netcode's tick signal, or a fixed-step loop.
+# native-twin: GSSimMatchTick.tick
 func tick(current_tick: int) -> void:
-	_current_tick = current_tick
-
-	if state == State.IDLE:
-		return
-
-	_drain_respawns(current_tick)
-	_check_idle(current_tick)
-
-	match state:
-		State.WARMUP:
-			_tick_warmup(current_tick)
-		State.COUNTDOWN:
-			_tick_countdown(current_tick)
-		State.LIVE:
-			_tick_live(current_tick)
-		State.INTERMISSION:
-			_tick_intermission(current_tick)
-		State.MATCH_END:
-			_tick_match_end(current_tick)
-		_:
-			pass
-
-
-func _enough_players() -> bool:
-	return scoreboard.present_count() >= rules.min_players
-
-
-func _tick_warmup(current_tick: int) -> void:
-	if not _enough_players():
-		# The warmup clock restarts while the server is short-handed, rather than
-		# expiring and starting a round into an empty server.
-		state_since_tick = current_tick
-		return
-
-	if rules.warmup_sec > 0.0 and seconds_in_state(current_tick) < rules.warmup_sec:
-		return
-
-	_prepare_round(current_tick)
-
-
-func _tick_countdown(current_tick: int) -> void:
-	if rules.pause_when_empty and not _enough_players():
-		# The round never went live, so its number is handed back: the warmup that
-		# follows will prepare the same round again.
-		round_number -= 1
-		respawns.clear()
-		_transition(State.WARMUP, current_tick)
-		return
-
-	if seconds_in_state(current_tick) < rules.countdown_sec:
-		return
-
-	# Placed and frozen since the countdown began; going live only lets go. Respawning
-	# here would move everyone a second time, the "spawns twice" this flow removed.
-	_go_live(current_tick)
+	if ClassDB.class_exists(&"GSSimMatchTick"): ClassDB.class_call_static(&"GSSimMatchTick", &"tick", self, current_tick)
 
 
 func _go_live(current_tick: int) -> void:
@@ -587,19 +534,6 @@ func _begin_round_live(current_tick: int) -> void:
 	_drain_respawns(current_tick)
 
 
-func _tick_live(current_tick: int) -> void:
-	if rules.pause_when_empty and not _enough_players():
-		_end_round(current_tick, GSMatchRules.Outcome.ABANDONED)
-		return
-
-	var outcome := rules.round_outcome(
-		scoreboard, teams, seconds_in_state(current_tick)
-	)
-
-	if outcome != GSMatchRules.Outcome.NONE:
-		_end_round(current_tick, outcome)
-
-
 func _end_round(current_tick: int, outcome: GSMatchRules.Outcome) -> void:
 	var winner := rules.round_winner(scoreboard, teams)
 
@@ -636,31 +570,6 @@ func _match_is_over(_winner: int) -> bool:
 		played += int(rounds_won[team])
 
 	return round_number >= rules.rounds_to_win * 2 - 1 and played > 0
-
-
-func _tick_intermission(current_tick: int) -> void:
-	if seconds_in_state(current_tick) < rules.intermission_sec:
-		return
-
-	if rules.pause_when_empty and not _enough_players():
-		_transition(State.WARMUP, current_tick)
-		return
-
-	_prepare_round(current_tick)
-
-
-func _tick_match_end(current_tick: int) -> void:
-	if seconds_in_state(current_tick) < rules.match_end_sec:
-		return
-
-	# They just played together: a second warmup would be the same wait twice. Only a
-	# server that emptied during the scoreboard goes back to waiting for players.
-	if _enough_players():
-		_reset_match(current_tick)
-		_prepare_round(current_tick)
-		return
-
-	start(current_tick)
 
 
 # --- Players ---------------------------------------------------------------
@@ -770,8 +679,8 @@ func report_kill(
 	if not GSMatchOverrides.respawn_off(config, rules):
 		respawns.enqueue(victim_key, tick, GSMatchOverrides.respawn_delay(config, rules, victim))
 
-	if is_live():
-		_tick_live(tick)
+	if is_live() and ClassDB.class_exists(&"GSSimMatchTick"):
+		ClassDB.class_call_static(&"GSSimMatchTick", &"check_live", self, tick)
 
 	return entry
 
@@ -800,8 +709,8 @@ func report_objective(
 
 	scoreboard.note_objective(key, counter, tick, points)
 
-	if is_live():
-		_tick_live(tick)
+	if is_live() and ClassDB.class_exists(&"GSSimMatchTick"):
+		ClassDB.class_call_static(&"GSSimMatchTick", &"check_live", self, tick)
 
 
 func report_damage(dealer_key: String, victim_key: String, amount: float) -> void:
@@ -811,7 +720,7 @@ func report_damage(dealer_key: String, victim_key: String, amount: float) -> voi
 # --- Spawning --------------------------------------------------------------
 
 func _drain_respawns(current_tick: int) -> void:
-	if (state != State.LIVE and state != State.COUNTDOWN) or respawns.waiting_count() == 0:  # usual tick: skip an empty take_ready
+	if state != State.LIVE and state != State.COUNTDOWN:
 		return
 
 	for key in respawns.take_ready(current_tick):
@@ -892,10 +801,8 @@ func spawn_protection_ticks() -> int:
 
 # --- Idle ------------------------------------------------------------------
 
+## Once a second of a live round, when the config sets an idle time: the native tick asks then.
 func _check_idle(current_tick: int) -> void:
-	# A look a second: idling is told in tens of seconds, and nothing else here needs every player.
-	if config.idle_seconds <= 0.0 or state != State.LIVE or current_tick % maxi(config.tick_rate, 1) != 0:
-		return
 	var threshold := int(config.idle_seconds * float(config.tick_rate))
 	for record in scoreboard.present_players():
 		if current_tick - record.last_active_tick < threshold:
