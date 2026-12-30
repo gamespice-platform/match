@@ -89,25 +89,10 @@ static func properties() -> Array[StringName]:
 ## The end tick is what makes a clock work without sending it every frame: the server
 ## says "this ends at tick 41320" once, and every client already agrees what tick it is
 ## because the netcode's clock is what they are all running on.
+# native-twin: GSSimMatchTick.net_pull
 static func pull(match_node: GSMatch, target: Object, _tick: int) -> void:
-	if match_node == null or target == null:
-		return
-
-	target.set(&"net_state", int(match_node.state))
-	target.set(&"net_round", clampi(match_node.round_number, 0, (1 << ROUND_BITS) - 1))
-	target.set(&"net_winner", clampi(match_node.last_winner(), 0, 63))
-	target.set(&"net_frozen", 1 if match_node.is_frozen() else 0)
-
-	var remaining := match_node.seconds_remaining()
-
-	if remaining < 0.0:
-		target.set(&"net_ends_at", 0)
-		return
-
-	target.set(
-		&"net_ends_at",
-		maxi(0, _tick + int(round(remaining * float(match_node.config.tick_rate))))
-	)
+	if match_node != null and target != null and ClassDB.class_exists(&"GSSimMatchTick"):
+		ClassDB.class_call_static(&"GSSimMatchTick", &"net_pull", match_node, target, _tick)
 
 
 ## Whether a client should hold its player still, from replicated data alone: the
