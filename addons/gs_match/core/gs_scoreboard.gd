@@ -201,11 +201,7 @@ func note_assist(key: String, tick: int, points: int = 0) -> void:
 
 
 func note_damage(dealer_key: String, victim_key: String, amount: float) -> void:
-	if dealer_key != "" and dealer_key != victim_key:
-		record_for(dealer_key).damage_dealt += amount
-
-	if victim_key != "":
-		record_for(victim_key).damage_taken += amount
+	GSSimMatch.note_damage(self, dealer_key, victim_key, amount)
 
 
 ## Adds to a mode's own counter, and to the player's score.

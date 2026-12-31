@@ -671,7 +671,7 @@ func report_objective(
 
 
 func report_damage(dealer_key: String, victim_key: String, amount: float) -> void:
-	scoreboard.note_damage(dealer_key, victim_key, amount)
+	GSSimMatch.report_damage(scoreboard, dealer_key, victim_key, amount)
 
 
 # --- Spawning --------------------------------------------------------------
