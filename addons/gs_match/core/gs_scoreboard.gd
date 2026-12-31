@@ -1,6 +1,6 @@
 @tool
 class_name GSScoreboard
-extends Node
+extends GSSimScoreboard
 
 ## Who is playing and how they are doing.
 ##
@@ -38,7 +38,7 @@ var _evict_unwarned: int = 0
 
 ## The records' counters in GameSpice Sim (`GSSimScoreTable`). Each record writes to it as it changes, and the questions
 ## asked every tick are answered from it.
-var _table: RefCounted = ClassDB.instantiate(&"GSSimScoreTable")
+var _table := GSSimScoreTable.new()
 
 static var _ranker: Object = ClassDB.instantiate(&"GSSimScoreRank")
 
@@ -227,22 +227,6 @@ func note_objective(
 	score_changed.emit(record)
 
 
-func add_team_score(team: int, points: int) -> void:
-	if team <= 0 or points == 0:
-		return
-
-	_team_scores[team] = int(_team_scores.get(team, 0)) + points
-	_table.call(&"put_team", team, _team_scores[team])  # perf-lint: allow dynamic_call on a write only
-
-
-func team_score(team: int) -> int:
-	return int(_team_scores.get(team, 0))
-
-
-func team_scores() -> Dictionary:
-	return _team_scores.duplicate()
-
-
 func set_team(key: String, team: int) -> void:
 	var record := record_for(key)
 	record.team = team
@@ -278,15 +262,6 @@ func players_on(team: int) -> Array[GSPlayerScore]:
 	return out
 
 
-## How many present, playing records are on [param team]; [method players_on] without the list.
-func count_on(team: int) -> int:
-	return _table.call(&"count_on", team)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-func present_count() -> int:
-	return _table.call(&"present_count")  # perf-lint: allow dynamic_call a native class reached by name
-
-
 ## Records sorted for display: score, then kills, then fewest deaths, then key.
 ##
 ## The final tie-break on the key is what makes this **stable across machines**. Two
@@ -308,34 +283,11 @@ func leader() -> GSPlayerScore:
 	return null if order.is_empty() else order[0]
 
 
-## The highest score any single player has. For a score-limit win condition.
-func best_score() -> int:
-	return _table.call(&"best_score")  # perf-lint: allow dynamic_call a native class reached by name
-
-
-## Whether any player, or any team, is at [param limit]. False settles that no score limit is reached, under a rule that
-## counts players and one that counts teams alike.
-func near_limit(limit: int) -> bool:
-	return _table.call(&"near", limit)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-## The native table (`GSSimScoreTable`) every record writes to, for a server that builds its score messages from it.
-## Read it, never write it.
-func score_table() -> RefCounted:
-	return _table
-
-
-
 func _drop(key: String) -> void:
 	var record: GSPlayerScore = _records.get(key)
 	if record != null:
 		record.leave_table()
 	_records.erase(key)
-
-
-func _clear_team_scores() -> void:
-	_team_scores.clear()
-	_table.call(&"clear_teams")  # perf-lint: allow dynamic_call on a write only
 
 
 func leading_team() -> int:
