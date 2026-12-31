@@ -1,6 +1,6 @@
 [![Match - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/match/main/docs/banner.png)](https://moddingcommunity.com/a/20-gs-match)
 
-The match loop for a Godot 4 multiplayer game: warmup, rounds, scoring, teams, spawning and respawning. Everything is counted in ticks and driven by one call, so a server's round clock and its netcode agree on what time it is. It needs only [GameSpice Core](https://github.com/gamespice-platform/core). Part of TMC's open source [**GameSpice**](https://gamespice.net) collection (MIT licence).
+The match loop for a Godot 4.7+ multiplayer game: warmup, rounds, scoring, teams, spawning and respawning. Everything is counted in ticks and driven by one call, so a server's round clock and its netcode agree on what time it is. It needs only [GameSpice Core](https://github.com/gamespice-platform/core). Part of TMC's open source [**GameSpice**](https://gamespice.net) collection (MIT licence).
 
 > gs-match is a [GameSpice](https://gamespice.net) addon under MIT, built with Claude Code, with a headless suite at `examples/match_selftest.tscn`. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, and most of their rounds are driven by it.
 
