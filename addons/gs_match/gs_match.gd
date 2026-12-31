@@ -661,13 +661,7 @@ func report_objective(
 	tick: int,
 	points: int = 1
 ) -> void:
-	if not is_scoring():
-		return
-
-	scoreboard.note_objective(key, counter, tick, points)
-
-	if is_live() and ClassDB.class_exists(&"GSSimMatchTick"):
-		ClassDB.class_call_static(&"GSSimMatchTick", &"check_live", self, tick)
+	GSSimMatchTick.report_objective(self, key, counter, tick, points)
 
 
 func report_damage(dealer_key: String, victim_key: String, amount: float) -> void:

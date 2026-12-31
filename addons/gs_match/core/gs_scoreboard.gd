@@ -214,13 +214,7 @@ func note_objective(
 	tick: int,
 	points: int = 0
 ) -> void:
-	var record := record_for(key)
-	record.extra[counter] = int(record.extra.get(counter, 0)) + 1
-	record.note_extra()
-	record.score += points
-	record.last_active_tick = tick
-	add_team_score(record.team, points)
-	score_changed.emit(record)
+	GSSimMatchTick.note_objective(self, key, counter, tick, points)
 
 
 func set_team(key: String, team: int) -> void:
