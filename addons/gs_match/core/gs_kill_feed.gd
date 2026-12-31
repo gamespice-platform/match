@@ -82,29 +82,7 @@ func add_kill(
 	tick: int,
 	headshot: bool = false
 ) -> Entry:
-	var entry := Entry.new()
-	entry.tick = tick
-	entry.cause = cause
-	entry.headshot = headshot
-
-	if victim != null:
-		entry.victim_key = victim.key
-		entry.victim_name = victim.display_name
-		entry.victim_team = victim.team
-
-	if killer == null or (victim != null and killer.key == victim.key):
-		entry.suicide = true
-	else:
-		entry.killer_key = killer.key
-		entry.killer_name = killer.display_name
-		entry.killer_team = killer.team
-		entry.streak = killer.streak
-		entry.team_kill = (
-			killer.team > 0 and victim != null and killer.team == victim.team
-		)
-
-	add(entry)
-	return entry
+	return GSSimMatchTick.add_kill(self, killer, victim, cause, tick, headshot)
 
 
 func entries() -> Array[Entry]:

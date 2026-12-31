@@ -42,29 +42,6 @@ static func make(position: Vector3, team_id: int = 0) -> GSSpawnPoint:
 	return point
 
 
-## Whether this point may be used by [param for_team] on [param tick].
-func is_available(tick: int, for_team: int = 0) -> bool:
-	if not enabled:
-		return false
-
-	if team > 0 and for_team > 0 and team != for_team:
-		return false
-
-	if last_used_tick >= 0 and tick - last_used_tick < cooldown_ticks:
-		return false
-
-	return true
-
-
-func has_tag(tag: StringName) -> bool:
-	return tags.has(tag)
-
-
-func mark_used(tick: int, user: String = "") -> void:
-	last_used_tick = tick
-	last_user = user
-
-
 func reset() -> void:
 	last_used_tick = -1
 	last_user = ""

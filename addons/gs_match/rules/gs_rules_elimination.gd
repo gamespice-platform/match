@@ -42,25 +42,7 @@ func _round_outcome(
 	teams: GSTeamManager,
 	elapsed_sec: float
 ) -> Outcome:
-	if not alive_fn.is_valid():
-		GSLog.warn(
-			"match.rules",
-			"elimination rules have no alive_fn; falling back to score and clock"
-		)
-		return super._round_outcome(scoreboard, teams, elapsed_sec)
-
-	if time_limit_sec > 0.0 and elapsed_sec >= time_limit_sec:
-		return Outcome.TIME
-
-	var standing := _teams_with_survivors(scoreboard, teams)
-
-	# Zero is a mutual wipe — a grenade that killed the last two players — and it ends
-	# the round as a draw. Treating it as "keep going" is a round that never ends, and
-	# it happens often enough to matter.
-	if standing.size() <= 1:
-		return Outcome.ELIMINATION
-
-	return Outcome.NONE
+	return GSSimMatchTick.elimination_outcome(self, scoreboard, teams, elapsed_sec) as Outcome
 
 
 func _round_winner(scoreboard: GSScoreboard, teams: GSTeamManager) -> int:

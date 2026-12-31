@@ -60,9 +60,9 @@ A player who died on the round-winning kill must not reappear during the intermi
 
 ## Spawn selection gives up gracefully
 
-`GSSpawnSelector._fallback` runs when every point is on cooldown, occupied or tagged for another team, and spawns someone anyway. **Spawning badly beats not spawning**: the alternative is a player who stays dead until a point frees up, which on a busy map with a short round is the rest of the match. The fallback count is in `describe()`, so a map with too few points is visible rather than merely felt.
+The selector's fallback (native, `match_tick/spawn.rs` in GameSpice Sim) runs when every point is on cooldown, occupied or tagged for another team, and spawns someone anyway. **Spawning badly beats not spawning**: the alternative is a player who stays dead until a point frees up, which on a busy map with a short round is the rest of the match. The fallback count is in `describe()`, so a map with too few points is visible rather than merely felt.
 
-Threats are **enemies only**, filtered by `GSMatch._threats_against`. A selector that avoided the whole roster would scatter a team across the map; in a free-for-all, team 0 makes everyone an enemy, which is right there.
+Threats are **enemies only**, filtered natively (`enemies` in the same file). A selector that avoided the whole roster would scatter a team across the map; in a free-for-all, team 0 makes everyone an enemy, which is right there.
 
 **Spawn points are added, removed and cleared through the match**: `add_spawn_point`, `remove_spawn_point`, `clear_spawn_points`. `spawn_points()` returns the match's own array, not a copy, because callers already hold it, but it is not a mutation interface: a game once cleared that array by reference on every map load, which works only while the return is not a copy. A level built at runtime frees its own nodes and calls `clear_spawn_points()`; the match never owned them.
 

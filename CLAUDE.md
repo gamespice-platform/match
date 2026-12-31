@@ -21,7 +21,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | `gs_match_config.gd` | `GSMatchConfig`: how the server runs it (`balance_between_rounds`), and the rule overrides (`respawn_delay_sec`, `respawn_disabled`, `friendly_points`) that `GSGameConfigBinder` turns into `<prefix>_<field>` cvars; `gs_match_overrides.gd` applies them over the rules at use |
 | `rules/` | `GSMatchRules` (what the mode is: limits, `min_players`, `pause_when_empty`), `GSRulesElimination` (`alive_fn`) |
 | `core/` | `GSScoreboard`, `GSPlayerScore`, `GSTeam`, `GSTeamManager` (assignment, `rebalance`, `team_lookup()`), `GSRespawnQueue`, `GSKillFeed` |
-| `spawn/` | `GSSpawnPoint`, `GSSpawnSelector` (cooldowns, threats, `_fallback`) |
+| `spawn/` | `GSSpawnPoint`, `GSSpawnSelector` (settings and hooks; cooldowns, threats and the fallback are native) |
 | `net/gs_match_net_sync.gd` | `GSMatchNetSync`: state and `net_ends_at` as data specs |
 | `examples/match_selftest.tscn` | the suite, offline |
 | `examples/config_override_check.tscn` | the rule overrides; also the binder's cvars when GameSpice Game, GameSpice Profile and GameSpice Server are linked into `addons/` |

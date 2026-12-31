@@ -16,8 +16,6 @@ extends RefCounted
 ## [b]On the name's text:[/b] `Node.name` is a StringName, and Godot compares two of
 ## those by where they were interned, so `a.name < b.name` is the same trap again.
 
-const CHANNEL := "match.spawn"
-
 ## `func(point: GSSpawnPoint) -> float`. How dangerous a point is; higher is worse.
 ##
 ## Left unset, [member threats] is used with a simple nearest-distance rule. Replace it
@@ -51,114 +49,7 @@ func choose(
 	for_team: int = 0,
 	tag: StringName = &""
 ) -> GSSpawnPoint:
-	var best: GSSpawnPoint = null
-	var best_score := -INF
-
-	for point in points:
-		if point == null or not is_instance_valid(point):
-			continue
-
-		if not point.is_available(tick, for_team):
-			continue
-
-		if tag != &"" and not point.has_tag(tag):
-			continue
-
-		if filter_fn.is_valid() and not bool(filter_fn.call(point)):
-			continue
-
-		var danger := _danger_at(point)
-
-		if danger == INF:
-			continue
-
-		# Higher is better: distance to the nearest threat, nudged by the point's own
-		# weight. The weight is additive rather than multiplicative so a preferred
-		# point does not become overwhelmingly preferred on a large map.
-		var score := danger + point.weight
-
-		if score > best_score:
-			best_score = score
-			best = point
-		elif is_equal_approx(score, best_score) and best != null and String(point.name) < String(best.name):
-			best = point
-
-	_selections += 1
-
-	if best == null:
-		best = _fallback(points, tick, for_team)
-
-	if best != null:
-		best.mark_used(tick)
-
-	return best
-
-
-## Anything at all, ignoring cooldowns and danger.
-##
-## Reached when every point is on cooldown or occupied, which happens on a small map
-## with a full server. **Spawning someone badly beats not spawning them**, and the
-## alternative is a player who is dead until a point frees up — which on a busy map
-## with a short round is the rest of the match.
-func _fallback(
-	points: Array[GSSpawnPoint],
-	tick: int,
-	for_team: int
-) -> GSSpawnPoint:
-	var candidates: Array[GSSpawnPoint] = []
-
-	for point in points:
-		if point == null or not point.enabled:
-			continue
-		if for_team > 0 and point.team > 0 and point.team != for_team:
-			continue
-		candidates.append(point)
-
-	if candidates.is_empty():
-		# Try again with no team filter before giving up: a map whose points are all
-		# tagged for the other team is a mapping mistake, and refusing to spawn is a
-		# worse symptom than spawning in the wrong place.
-		for point in points:
-			if point != null and point.enabled:
-				candidates.append(point)
-
-	if candidates.is_empty():
-		GSLog.warn(CHANNEL, "no usable spawn point at all", {"tick": tick})
-		return null
-
-	_fallbacks += 1
-
-	# The least recently used, ties on name.
-	var best: GSSpawnPoint = candidates[0]
-
-	for point in candidates:
-		if point.last_used_tick < best.last_used_tick:
-			best = point
-		elif point.last_used_tick == best.last_used_tick and String(point.name) < String(best.name):
-			best = point
-
-	return best
-
-
-## Distance to the nearest threat, or INF when the point is occupied.
-func _danger_at(point: GSSpawnPoint) -> float:
-	if danger_fn.is_valid():
-		var value: Variant = danger_fn.call(point)
-		return float(value) if typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT else 0.0
-
-	if threats.is_empty():
-		return 0.0
-
-	var position := point.global_position
-	var nearest := INF
-
-	for threat in threats:
-		nearest = minf(nearest, position.distance_to(threat))
-
-	if nearest <= blocked_radius:
-		return INF
-
-	return nearest
+	return GSSimMatchTick.select_spawn(self, points, tick, for_team, tag)
 
 
 func describe() -> Dictionary:

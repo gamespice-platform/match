@@ -682,32 +682,6 @@ func choose_spawn(key: String, tick: int, tag: StringName = &"") -> GSSpawnPoint
 	return GSSimMatchTick.choose_spawn(self, key, tick, tag)
 
 
-## Where the enemies of [param team] are.
-##
-## Enemies only. Spawning people away from their own team scatters a squad across the
-## map, which is the opposite of what a team mode wants — and in a free-for-all
-## everyone except the spawning player is an enemy, which is what team 0 produces here.
-func _threats_against(team: int, key: String) -> Array[Vector3]:
-	var out: Array[Vector3] = []
-
-	if not position_fn.is_valid():
-		return out
-
-	for record in scoreboard.present_players():
-		if record.key == key:
-			continue
-
-		if team > 0 and record.team == team:
-			continue
-
-		var value: Variant = position_fn.call(record.key)
-
-		if value is Vector3:
-			out.append(value)
-
-	return out
-
-
 ## Seconds of spawn protection a freshly spawned player gets, in ticks.
 ##
 ## Returned in ticks because that is what `GSHealth.spawn_protection_ticks` wants and
@@ -718,18 +692,7 @@ func spawn_protection_ticks() -> int:
 
 # --- Idle ------------------------------------------------------------------
 
-## Once a second of a live round, when the config sets an idle time: the native tick asks then.
-func _check_idle(current_tick: int) -> void:
-	var threshold := int(config.idle_seconds * float(config.tick_rate))
-	for record in scoreboard.present_players():
-		if current_tick - record.last_active_tick < threshold:
-			continue
-
-		# Stamped so the signal fires once per idle period rather than every tick
-		# after the threshold, which would be sixty a second forever.
-		record.last_active_tick = current_tick
-		player_idle.emit(record.key)
-
+# The native tick looks once a second of a live round, when the config sets an idle time.
 
 ## Marks a player as having done something. A game calls this from movement or fire.
 func note_activity(key: String, tick: int) -> void:

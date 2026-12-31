@@ -59,18 +59,7 @@ func seconds_remaining(key: String, tick: int) -> float:
 ## guarantee, and the order players respawn in decides which of them gets the good
 ## spawn point when several come back on the same tick.
 func take_ready(tick: int) -> Array[String]:
-	var out: Array[String] = []
-
-	for key: String in _waiting:
-		if tick >= int(_waiting[key]):
-			out.append(key)
-
-	out.sort()
-
-	for key in out:
-		_waiting.erase(key)
-
-	return out
+	return GSSimMatchTick.take_ready(self, tick)
 
 
 func waiting_count() -> int:

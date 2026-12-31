@@ -154,18 +154,7 @@ func _round_outcome(
 	teams: GSTeamManager,
 	elapsed_sec: float
 ) -> Outcome:
-	if score_limit > 0 and scoreboard.near_limit(score_limit):
-		if team_based and teams != null and teams.is_team_mode():
-			for id in teams.playing_team_ids():
-				if scoreboard.team_score(id) >= score_limit:
-					return Outcome.SCORE
-		elif scoreboard.best_score() >= score_limit:
-			return Outcome.SCORE
-
-	if time_limit_sec > 0.0 and elapsed_sec >= time_limit_sec:
-		return Outcome.TIME
-
-	return Outcome.NONE
+	return GSSimMatchTick.rules_outcome(self, scoreboard, teams, elapsed_sec) as Outcome
 
 
 ## Who won the round. A team id in team mode, 0 for a draw.

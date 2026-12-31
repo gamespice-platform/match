@@ -13,7 +13,7 @@ extends "res://examples/match_selftest_base.gd"
 ## player someone else's kills, an autobalancer that switches the same person twice,
 ## and two machines that disagree about which spawn point was chosen.
 
-const CHECKS := 178
+const CHECKS := 179
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
@@ -320,19 +320,32 @@ func _test_spawn_points() -> void:
 	var point := GSSpawnPoint.make(Vector3(1.0, 2.0, 3.0), 1)
 	add_child(point)
 
-	_check(point.is_available(0), "a fresh point is available")
-	_check(point.is_available(0, 1), "to its own team")
-	_check(not point.is_available(0, 2), "and not to another")
+	var chooser := GSSpawnSelector.new()
+	var only: Array[GSSpawnPoint] = [point]
+	# The selector gives a refused point anyway when it is the only one, and counts that.
+	var refused := func(tick: int, team: int) -> bool:
+		point.reset()
+		var before: int = chooser.describe()["fallbacks"]
+		var given := chooser.choose(only, tick, team)
+		return given == null or int(chooser.describe()["fallbacks"]) > before
+	_check(not refused.call(0, 0), "a fresh point is available")
+	_check(not refused.call(0, 1), "to its own team")
+	_check(refused.call(0, 2), "and not to another")
 
-	point.mark_used(100, "alice")
+	point.reset()
+	chooser.choose(only, 100, 1)
+	_check(point.last_used_tick == 100, "a chosen point is marked used")
+	var fallbacks: int = chooser.describe()["fallbacks"]
+	chooser.choose(only, 150, 1)
 	_check(
-		not point.is_available(150, 1),
+		int(chooser.describe()["fallbacks"]) == fallbacks + 1,
 		"a used point is on cooldown, which is what stops a telefrag"
 	)
-	_check(point.is_available(300, 1), "and comes back after it")
+	chooser.choose(only, 350, 1)
+	_check(int(chooser.describe()["fallbacks"]) == fallbacks + 1, "and comes back after it")
 
 	point.enabled = false
-	_check(not point.is_available(1000, 1), "a disabled point is never offered")
+	_check(chooser.choose(only, 1000, 1) == null, "a disabled point is never offered")
 
 	point.enabled = true
 	point.scale = Vector3(3.0, 3.0, 3.0)
@@ -396,7 +409,7 @@ func _test_spawn_selection() -> void:
 	_check(by_name != null and String(by_name.name) == lowest,
 		"a tie goes to the name first in text order", "%s, want %s" % [by_name.name if by_name != null else "-", lowest])
 	for point in named:
-		point.mark_used(500)
+		point.last_used_tick = 500
 	var least := GSSpawnSelector.new().choose(named, 501)
 	_check(least != null and String(least.name) == lowest,
 		"and so does a tie among points all on cooldown", "%s, want %s" % [least.name if least != null else "-", lowest])
@@ -413,7 +426,7 @@ func _test_spawn_selection() -> void:
 	# Everything on cooldown: spawning badly beats not spawning at all.
 	var busy := GSSpawnSelector.new()
 	for point in points:
-		point.mark_used(3000)
+		point.last_used_tick = 3000
 	var fallback := busy.choose(points, 3001)
 	_check(
 		fallback != null,
@@ -1259,11 +1272,11 @@ func _test_team_spawn_tags() -> void:
 
 	var a := node.choose_spawn("alice", 10)
 	var b := node.choose_spawn("bob", 10)
-	_check(a != null and a.has_tag(&"red"), "team one spawns at its own tag", a.name if a else "none")
-	_check(b != null and b.has_tag(&"blue"), "and team two at its own", b.name if b else "none")
+	_check(a != null and a.tags.has(&"red"), "team one spawns at its own tag", a.name if a else "none")
+	_check(b != null and b.tags.has(&"blue"), "and team two at its own", b.name if b else "none")
 	# Much later, so the point bob just took is no longer held against it.
 	var named := node.choose_spawn("alice", 5000, &"blue")
-	_check(named != null and named.has_tag(&"blue"), "a tag the caller names still wins", named.name if named else "none")
+	_check(named != null and named.tags.has(&"blue"), "a tag the caller names still wins", named.name if named else "none")
 
 	# No tag means the whole pool, tagged points included: the selector will not
 	# refuse a spawn over a mapping detail, and a team game without tags is the
