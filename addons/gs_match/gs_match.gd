@@ -639,50 +639,7 @@ func report_kill(
 	tick: int,
 	headshot: bool = false
 ) -> GSKillFeed.Entry:
-	var victim := scoreboard.record_for(victim_key)
-	var killer: GSPlayerScore = (
-		null if killer_key == "" or killer_key == victim_key
-		else scoreboard.record_for(killer_key)
-	)
-
-	var points := rules.points_for_kill(killer, victim)
-
-	if is_scoring():
-		scoreboard.note_kill(
-			killer_key,
-			victim_key,
-			tick,
-			points,
-			rules.suicide_points,
-			GSMatchOverrides.friendly_points(config, rules)
-		)
-	else:
-		# Outside a live round the death is still real — the player is on the floor —
-		# but nothing about it counts.
-		victim.note_death()
-
-	var entry := feed.add_kill(killer, victim, cause, tick, headshot)
-
-	# The one funnel every kill passes through, so the line is here and not in the feed.
-	# DEBUG, as gs-combat logs each hit: a kill is a decision the rules made, and on a
-	# busy server INFO per kill is the log being a scoreboard. It answers "did that count".
-	GSLog.debug(CHANNEL, "kill", {
-		"killer": killer_key,
-		"victim": victim_key,
-		"cause": String(cause),
-		"headshot": headshot,
-		"points": points,
-		"scoring": is_scoring(),
-	})
-	kill_recorded.emit(entry)
-
-	if not GSMatchOverrides.respawn_off(config, rules):
-		respawns.enqueue(victim_key, tick, GSMatchOverrides.respawn_delay(config, rules, victim))
-
-	if is_live() and ClassDB.class_exists(&"GSSimMatchTick"):
-		ClassDB.class_call_static(&"GSSimMatchTick", &"check_live", self, tick)
-
-	return entry
+	return GSSimMatchTick.report_kill(self, killer_key, victim_key, cause, tick, headshot)
 
 
 ## Records an assist, if the mode scores them.
