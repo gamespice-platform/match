@@ -671,16 +671,7 @@ func report_damage(dealer_key: String, victim_key: String, amount: float) -> voi
 # --- Spawning --------------------------------------------------------------
 
 func _drain_respawns(current_tick: int) -> void:
-	if state != State.LIVE and state != State.COUNTDOWN:
-		return
-
-	for key in respawns.take_ready(current_tick):
-		var record := scoreboard.find(key)
-
-		if record == null or not record.present or record.spectating:
-			continue
-
-		respawn_due.emit(key, choose_spawn(key, current_tick), current_tick)
+	GSSimMatchTick.drain_respawns(self, current_tick)
 
 
 ## Picks where [param key] should appear.
@@ -688,32 +679,7 @@ func _drain_respawns(current_tick: int) -> void:
 ## Public so a game can spawn someone outside the queue — a round start it drives
 ## itself, a spectator joining play, an admin's respawn command.
 func choose_spawn(key: String, tick: int, tag: StringName = &"") -> GSSpawnPoint:
-	# [b]No points at all is a game that places its own players, and not a fault.[/b] The
-	# selector's "no usable spawn point at all" means it was GIVEN points and could not use
-	# one, which is a mapping mistake worth a warning. An empty list is a different thing
-	# entirely: a game whose every position is computed — a field rebuilt each round, a
-	# vehicle interior, a map made of platforms that tip over — has said so by having none,
-	# and [method refresh_spawns] has already warned once if that was an accident. Asking
-	# anyway produced a warning per player per round, for ever, on a server configured
-	# exactly as its game intended.
-	_forget_freed_spawns()
-	if _spawn_points.is_empty():
-		return null
-
-	var record := scoreboard.find(key)
-	var team := record.team if record != null else 0
-
-	# The team's own spawns, unless the caller named a tag. GSTeam.spawn_tag was
-	# documented from the first version and read by nothing, so every team spawned
-	# from the untagged pool — in a team game, in the other team's base.
-	if tag == &"" and team > 0 and teams != null:
-		var side := teams.team(team)
-		if side != null:
-			tag = side.spawn_tag
-
-	spawns.threats = _threats_against(team, key)
-
-	return spawns.choose(_spawn_points, tick, team, tag)
+	return GSSimMatchTick.choose_spawn(self, key, tick, tag)
 
 
 ## Where the enemies of [param team] are.
