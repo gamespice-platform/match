@@ -670,6 +670,7 @@ func report_damage(dealer_key: String, victim_key: String, amount: float) -> voi
 
 # --- Spawning --------------------------------------------------------------
 
+# hot-script: hook asked only for a subclass that overrides it. Per-tick work here: WRITE IT IN RUST.
 func _drain_respawns(current_tick: int) -> void:
 	GSSimMatchTick.drain_respawns(self, current_tick)
 
