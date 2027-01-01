@@ -38,6 +38,7 @@ extends Resource
 @export var is_spectator: bool = false
 
 
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 static func make(
 	p_id: int,
 	p_name: String,

@@ -151,6 +151,7 @@ func _warn_full(text: String) -> void:
 ## takes the death and, depending on [param suicide_penalty], loses a point. Handling
 ## both here rather than at the call site is what stops "the killer disconnected"
 ## being a crash.
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 func note_kill(
 	killer_key: String,
 	victim_key: String,
@@ -208,6 +209,7 @@ func note_damage(dealer_key: String, victim_key: String, amount: float) -> void:
 ##
 ## What a capture, a plant or a defuse uses. The counter name is the game's; GameSpice Match
 ## only guarantees it is carried and reported.
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 func note_objective(
 	key: String,
 	counter: StringName,

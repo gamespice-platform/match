@@ -138,6 +138,7 @@ static func team_deathmatch(limit: int = 75) -> GSMatchRules:
 ## Points a kill is worth. Override for a mode where not all kills are equal.
 ##
 ## [param killer] is null for a world death.
+# hot-script: hook the native match tick asks it only where a game overrides the rule. Per-tick work here: WRITE IT IN RUST.
 func _points_for_kill(
 	_killer: GSPlayerScore,
 	_victim: GSPlayerScore
@@ -149,6 +150,7 @@ func _points_for_kill(
 ##
 ## Called after every scoring event and once per second of clock. Return
 ## [constant Outcome.NONE] to continue.
+# hot-script: hook the native match tick asks it only where a game overrides the rule. Per-tick work here: WRITE IT IN RUST.
 func _round_outcome(
 	scoreboard: GSScoreboard,
 	teams: GSTeamManager,
@@ -161,6 +163,7 @@ func _round_outcome(
 ##
 ## In a free-for-all this is not a team id — it is meaningless, and the winner is
 ## [method GSScoreboard.leader]. Returning 0 there is correct, not a failure.
+# hot-script: hook the native match tick asks it only where a game overrides the rule. Per-tick work here: WRITE IT IN RUST.
 func _round_winner(
 	scoreboard: GSScoreboard,
 	teams: GSTeamManager
@@ -203,6 +206,7 @@ func points_for_kill(killer: GSPlayerScore, victim: GSPlayerScore) -> int:
 	return _points_for_kill(killer, victim)
 
 
+# hot-script: hook the native match tick asks it only where a game overrides the rule. Per-tick work here: WRITE IT IN RUST.
 func round_outcome(
 	scoreboard: GSScoreboard,
 	teams: GSTeamManager,

@@ -109,6 +109,7 @@ static func is_frozen(source: Object) -> bool:
 ##
 ## Returns -1 when there is no clock, matching [method GSMatch.seconds_remaining], so
 ## a HUD has one branch rather than two.
+# hot-script: hook for a HUD that asks for the clock; it holds no loop. Per-tick work here: WRITE IT IN RUST.
 static func seconds_remaining(
 	source: Object,
 	current_tick: int,

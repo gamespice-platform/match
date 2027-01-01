@@ -37,6 +37,7 @@ static func make(round_sec: float = 120.0) -> GSRulesElimination:
 	return rules
 
 
+# hot-script: hook the native match tick asks it only where a game overrides the rule. Per-tick work here: WRITE IT IN RUST.
 func _round_outcome(
 	scoreboard: GSScoreboard,
 	teams: GSTeamManager,
@@ -58,6 +59,7 @@ func _round_winner(scoreboard: GSScoreboard, teams: GSTeamManager) -> int:
 	return super._round_winner(scoreboard, teams)
 
 
+# hot-script: hook the native match tick asks it only where a game overrides the rule. Per-tick work here: WRITE IT IN RUST.
 func _teams_with_survivors(
 	scoreboard: GSScoreboard,
 	teams: GSTeamManager

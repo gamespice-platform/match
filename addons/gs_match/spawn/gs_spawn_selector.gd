@@ -43,6 +43,7 @@ var _fallbacks: int = 0
 ##
 ## [param for_team] filters by team; 0 accepts any point. [param tag] additionally
 ## requires it, for a round-start spawn or an attacker spawn.
+# hot-script: hook the native spawn pick does this itself; the script is for a game that overrides it or for reports. Per-tick work here: WRITE IT IN RUST.
 func choose(
 	points: Array[GSSpawnPoint],
 	tick: int,

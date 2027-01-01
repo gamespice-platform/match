@@ -75,6 +75,7 @@ func add(entry: Entry) -> void:
 ## [param killer] may be null — a world death, a fall, a player who has already
 ## disconnected. Handling that here rather than at the call site is what stops the
 ## "killed by someone who has left" case being a null dereference.
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 func add_kill(
 	killer: GSPlayerScore,
 	victim: GSPlayerScore,
