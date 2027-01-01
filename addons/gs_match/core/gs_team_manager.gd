@@ -70,6 +70,7 @@ var _by_id: Dictionary = {}
 var _indexed: bool = false
 
 
+# hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func reindex() -> void:
 	_by_id.clear()
 	for team in teams:
@@ -90,6 +91,7 @@ func team(id: int) -> GSTeam:
 	return _by_id.get(id)
 
 
+# hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func team_ids() -> Array[int]:
 	_ensure_indexed()
 	var out: Array[int] = []
@@ -100,6 +102,7 @@ func team_ids() -> Array[int]:
 
 
 ## Team ids that count for balance and for winning. Excludes spectators.
+# hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func playing_team_ids() -> Array[int]:
 	var out: Array[int] = []
 	for id in team_ids():
@@ -262,6 +265,7 @@ func _would_unbalance(id: int, key: String) -> bool:
 # --- Balancing -------------------------------------------------------------
 
 ## Whether the sides are within [member max_difference] of each other.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func is_balanced() -> bool:
 	if max_difference <= 0:
 		return true
@@ -284,6 +288,7 @@ func is_balanced() -> bool:
 ## a player who was winning a duel and puts them on the other side of it. The state
 ## machine calls it at round start; a game that wants it more often can, and should
 ## think about that first.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func rebalance(tick: int) -> int:
 	if not force_balance or max_difference <= 0 or scoreboard == null:
 		return 0
@@ -322,6 +327,7 @@ func rebalance(tick: int) -> int:
 	return moved
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _extreme_team(largest: bool) -> int:
 	var best := 0
 	var best_count := -1 if largest else 2147483647
@@ -345,6 +351,7 @@ func _extreme_team(largest: bool) -> int:
 ## agree. Longest-serving rather than newest: the newest arrival is the one most
 ## likely to have just been assigned there by [method assign], and moving them
 ## immediately is the annoying case the grace period exists to prevent.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _balance_candidate(from_team: int, tick: int) -> String:
 	var best := ""
 	var best_joined := 2147483647

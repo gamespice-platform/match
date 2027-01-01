@@ -330,6 +330,7 @@ func remove_spawn_point(point: GSSpawnPoint) -> bool:
 ## here crashed the engine outright (signal 11, not a script error) on the next round's
 ## `point.reset()`: game-hungario's solo mode change, 2026-10-12. So every path that walks
 ## the list forgets the freed ones first.
+# hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _forget_freed_spawns() -> void:
 	for i in range(_spawn_points.size() - 1, -1, -1):
 		if not is_instance_valid(_spawn_points[i]):
@@ -352,6 +353,7 @@ func start(tick: int = 0) -> void:
 	_transition(State.WARMUP, tick)
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _reset_match(tick: int) -> void:
 	_current_tick = tick
 	round_number = 0
@@ -477,6 +479,7 @@ func _go_live(current_tick: int) -> void:
 
 
 ## The round's reset, shared by the countdown and a round started now.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _reset_for_round(current_tick: int) -> void:
 	round_number += 1
 
