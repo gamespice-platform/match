@@ -30,6 +30,7 @@ func enqueue(key: String, tick: int, delay_sec: float) -> int:
 
 ## Puts a player in with an explicit tick. For a round start, where everyone comes
 ## back at once regardless of when they died.
+# hot-script: rules runs on an event: once per death, leave or setup. Per-tick work here: WRITE IT IN RUST.
 func enqueue_at(key: String, target_tick: int) -> void:
 	_waiting[key] = target_tick
 
@@ -74,6 +75,7 @@ func waiting_keys() -> Array[String]:
 	return out
 
 
+# hot-script: rules runs on an event: once per death, leave or setup. Per-tick work here: WRITE IT IN RUST.
 func clear() -> void:
 	_waiting.clear()
 

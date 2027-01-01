@@ -104,6 +104,7 @@ func since(tick: int) -> Array[Entry]:
 	return out
 
 
+# hot-script: rules runs on an event: once per kill or match reset. Per-tick work here: WRITE IT IN RUST.
 func clear() -> void:
 	_entries.clear()
 

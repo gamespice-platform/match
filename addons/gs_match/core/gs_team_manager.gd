@@ -78,11 +78,13 @@ func reindex() -> void:
 	_indexed = true
 
 
+# hot-script: rules runs on an event: join, switch or round start. Per-tick work here: WRITE IT IN RUST.
 func _ensure_indexed() -> void:
 	if not _indexed:
 		reindex()
 
 
+# hot-script: rules runs on an event: join, switch or round start. Per-tick work here: WRITE IT IN RUST.
 func team(id: int) -> GSTeam:
 	_ensure_indexed()
 	return _by_id.get(id)
@@ -110,10 +112,12 @@ func is_team_mode() -> bool:
 	return playing_team_ids().size() >= 2
 
 
+# hot-script: rules runs on an event: join, switch or round start. Per-tick work here: WRITE IT IN RUST.
 func count_on(id: int) -> int:
 	return scoreboard.count_on(id) if scoreboard != null else 0
 
 
+# hot-script: rules runs on an event: join, switch or round start. Per-tick work here: WRITE IT IN RUST.
 func team_of(key: String) -> int:
 	if scoreboard == null:
 		return 0
@@ -196,6 +200,7 @@ func assign(key: String, tick: int, wanted: int = 0) -> GSResult:
 	return _place(key, target, tick, false)
 
 
+# hot-script: rules runs on an event: join, switch or round start. Per-tick work here: WRITE IT IN RUST.
 func _place(key: String, target: int, tick: int, forced: bool) -> GSResult:
 	var record := scoreboard.record_for(key)
 	var previous := record.team
@@ -216,6 +221,7 @@ func _place(key: String, target: int, tick: int, forced: bool) -> GSResult:
 	return GSResult.success(target)
 
 
+# hot-script: rules runs on an event: join, switch or round start. Per-tick work here: WRITE IT IN RUST.
 func _has_room(id: int, key: String) -> bool:
 	var chosen := team(id)
 

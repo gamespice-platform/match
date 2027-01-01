@@ -399,7 +399,7 @@ func is_live() -> bool:
 ## it. GameSpice Match owns no bodies, so the game does the freezing (for example
 ## `GSFpsAdminModifiers.set_frozen`) from this or from [signal freeze_changed]; a player
 ## spawned during the countdown is spawned frozen too, because this stays true until LIVE.
-func is_frozen() -> bool:
+func is_frozen() -> bool:  # hot-script: rules runs on an event: / HUD getter. Per-tick work here: WRITE IT IN RUST.
 	return state == State.COUNTDOWN and rules != null and rules.freeze_during_countdown
 
 

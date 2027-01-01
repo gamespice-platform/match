@@ -42,6 +42,7 @@ static func make(position: Vector3, team_id: int = 0) -> GSSpawnPoint:
 	return point
 
 
+# hot-script: rules runs on an event: once per spawn or round start. Per-tick work here: WRITE IT IN RUST.
 func reset() -> void:
 	last_used_tick = -1
 	last_user = ""
