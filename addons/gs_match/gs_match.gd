@@ -534,6 +534,7 @@ func _begin_round_live(current_tick: int) -> void:
 	_drain_respawns(current_tick)
 
 
+# hot-script: rules the end of a round.
 func _end_round(current_tick: int, outcome: GSMatchRules.Outcome) -> void:
 	var winner := rules.round_winner(scoreboard, teams)
 
@@ -544,11 +545,10 @@ func _end_round(current_tick: int, outcome: GSMatchRules.Outcome) -> void:
 		rounds_won[winner] = int(rounds_won.get(winner, 0)) + 1
 
 	respawns.clear()
-
 	round_ended.emit(round_number, winner, outcome)
 
 	if _match_is_over(winner):
-		_last_winner = _match_winner(winner)
+		_last_winner = rules.series_winner(rounds_won, winner)
 		_transition(State.MATCH_END, current_tick)
 		match_ended.emit(_last_winner, outcome)
 		return
@@ -569,30 +569,12 @@ func _match_is_over(_winner: int) -> bool:
 	return round_number >= rules.rounds_to_win * 2 - 1
 
 
-## The series' winner: the team with the most rounds, 0 when level or free-for-all.
-## A single-round match is won by whoever won the round.
-func _match_winner(round_winner: int) -> int:
-	if rules.rounds_to_win <= 1:
-		return round_winner
-
-	var best := 0
-	var top := 0
-	for team in rounds_won.keys():
-		var won := int(rounds_won[team])
-		if won > top:
-			best = int(team)
-			top = won
-		elif won == top:
-			best = 0
-	return best
-
-
 # --- Players ---------------------------------------------------------------
 
 ## Adds a player. Assigns them a team in a team mode.
+# hot-script: rules a player joining.
 func add_player(key: String, display_name: String, tick: int, wanted_team: int = 0) -> GSResult:
-	var known := scoreboard.find(key)
-	var was_present := known != null and known.present
+	var before := scoreboard.presence(key)
 	var record := scoreboard.join(key, display_name)
 	record.last_active_tick = tick
 
@@ -600,11 +582,7 @@ func add_player(key: String, display_name: String, tick: int, wanted_team: int =
 		var assigned := teams.assign(key, tick, wanted_team)
 
 		if not assigned.ok:
-			# A refused join leaves the scoreboard as it was.
-			if known == null:
-				scoreboard.forget(key)
-			elif not was_present:
-				record.present = false
+			scoreboard.undo_join(key, before)
 			return assigned
 
 	# A player joining mid-round is queued rather than spawned here: spawning from a

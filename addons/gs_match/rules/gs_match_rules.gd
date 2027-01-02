@@ -261,6 +261,18 @@ func validate() -> GSResult:
 	return GSResult.success(null)
 
 
+## The series' winner: the team with the most rounds, 0 when level or free-for-all.
+## A single-round match is won by whoever won the round.
+# hot-script: rules the end of a series.
+func series_winner(rounds_won: Dictionary, round_winner: int) -> int:  # perf-lint: allow untyped_array GSMatch.rounds_won, once per series
+	if rounds_to_win <= 1:
+		return round_winner
+
+	var top: Variant = rounds_won.values().max() if not rounds_won.is_empty() else 0
+	var leaders := rounds_won.keys().filter(func(team: Variant) -> bool: return rounds_won[team] == top)
+	return int(leaders[0]) if leaders.size() == 1 else 0
+
+
 func describe() -> Dictionary:
 	return {
 		"id": String(id),
