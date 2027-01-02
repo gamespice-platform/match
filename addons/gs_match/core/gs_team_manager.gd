@@ -72,10 +72,7 @@ var _indexed: bool = false
 
 # hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func reindex() -> void:
-	_by_id.clear()
-	for team in teams:
-		if team != null and team.id > 0:
-			_by_id[team.id] = team
+	GSSimMatchTick.index_teams(teams, _by_id)
 	_indexed = true
 
 
@@ -95,9 +92,7 @@ func team(id: int) -> GSTeam:
 func team_ids() -> Array[int]:
 	_ensure_indexed()
 	var out: Array[int] = []
-	for key in _by_id.keys():
-		out.append(int(key))
-	out.sort()
+	GSSimMatchTick.sorted_team_ids(_by_id, out)
 	return out
 
 
@@ -105,9 +100,7 @@ func team_ids() -> Array[int]:
 # hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func playing_team_ids() -> Array[int]:
 	var out: Array[int] = []
-	for id in team_ids():
-		if not team(id).is_spectator:
-			out.append(id)
+	GSSimMatchTick.sides_playing(self, out)
 	return out
 
 
@@ -267,19 +260,7 @@ func _would_unbalance(id: int, key: String) -> bool:
 ## Whether the sides are within [member max_difference] of each other.
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func is_balanced() -> bool:
-	if max_difference <= 0:
-		return true
-
-	var counts: Array[int] = []
-
-	for id in playing_team_ids():
-		counts.append(count_on(id))
-
-	if counts.size() < 2:
-		return true
-
-	counts.sort()
-	return counts[counts.size() - 1] - counts[0] <= max_difference
+	return GSSimMatchTick.sides_balanced(self)
 
 
 ## Moves players until the sides are even. Returns how many were moved.
@@ -293,56 +274,21 @@ func rebalance(tick: int) -> int:
 	if not force_balance or max_difference <= 0 or scoreboard == null:
 		return 0
 
-	var moved := 0
+	var done := GSSimMatchTick.balance_sides(self, tick)
 
-	# Bounded rather than while(not is_balanced()): a team with max_players full and
-	# a grace period covering everyone can be permanently unbalanceable, and a loop
-	# that assumed otherwise would hang the server between rounds.
-	for _pass in range(32):
-		if is_balanced():
-			break
+	if done.y != 0:
+		# Everyone on the larger team is inside their grace period. Leaving it
+		# uneven for now is better than switching someone who just switched.
+		GSLog.debug(
+			CHANNEL, "cannot balance: every candidate is inside the grace period"
+		)
 
-		var largest := _extreme_team(true)
-		var smallest := _extreme_team(false)
-
-		if largest <= 0 or smallest <= 0 or largest == smallest:
-			break
-
-		if not _has_room(smallest, ""):
-			break
-
-		var victim := _balance_candidate(largest, tick)
-
-		if victim == "":
-			# Everyone on the larger team is inside their grace period. Leaving it
-			# uneven for now is better than switching someone who just switched.
-			GSLog.debug(
-				CHANNEL, "cannot balance: every candidate is inside the grace period"
-			)
-			break
-
-		_place(victim, smallest, tick, true)
-		moved += 1
-
-	return moved
+	return done.x
 
 
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _extreme_team(largest: bool) -> int:
-	var best := 0
-	var best_count := -1 if largest else 2147483647
-
-	for id in playing_team_ids():
-		var count := count_on(id)
-
-		if largest and count > best_count:
-			best_count = count
-			best = id
-		elif not largest and count < best_count:
-			best_count = count
-			best = id
-
-	return best
+	return GSSimMatchTick.extreme_side(self, largest)
 
 
 ## Who to move off an oversized team.
@@ -353,20 +299,7 @@ func _extreme_team(largest: bool) -> int:
 ## immediately is the annoying case the grace period exists to prevent.
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _balance_candidate(from_team: int, tick: int) -> String:
-	var best := ""
-	var best_joined := 2147483647
-
-	for record in scoreboard.players_on(from_team):
-		var joined := int(_joined_at.get(record.key, 0))
-
-		if tick - joined < balance_grace_ticks:
-			continue
-
-		if joined < best_joined or (joined == best_joined and record.key < best):
-			best_joined = joined
-			best = record.key
-
-	return best
+	return GSSimMatchTick.balance_candidate(self, from_team, tick)
 
 
 func forget(key: String) -> void:

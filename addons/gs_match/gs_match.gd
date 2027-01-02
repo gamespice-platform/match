@@ -332,9 +332,7 @@ func remove_spawn_point(point: GSSpawnPoint) -> bool:
 ## the list forgets the freed ones first.
 # hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _forget_freed_spawns() -> void:
-	for i in range(_spawn_points.size() - 1, -1, -1):
-		if not is_instance_valid(_spawn_points[i]):
-			_spawn_points.remove_at(i)
+	GSSimMatchTick.forget_freed(_spawn_points)
 
 
 ## Forgets every spawn point, for a level about to be replaced by one built at runtime.

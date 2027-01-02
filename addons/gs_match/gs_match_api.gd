@@ -7,5 +7,6 @@ extends RefCounted
 
 # 1: everything before this file existed.
 # 2: Gone with the move into GameSpice Sim (needs 1129): GSSpawnPoint.is_available, has_tag and mark_used.
-const LEVEL := 2
+# 3: team lists and balancing run in GameSpice Sim (needs 1130).
+const LEVEL := 3
 const OLDEST := 2
