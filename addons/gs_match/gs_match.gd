@@ -144,7 +144,7 @@ var round_number: int = 0
 ## Tick the current state began on.
 var state_since_tick: int = 0
 
-## Rounds won, by team id. Free-for-all uses key 0 for "rounds played".
+## Rounds won, by team id. A drawn round and a free-for-all round add nothing.
 var rounds_won: Dictionary = {}
 
 var _spawn_points: Array[GSSpawnPoint] = []
@@ -537,6 +537,7 @@ func _begin_round_live(current_tick: int) -> void:
 	_drain_respawns(current_tick)
 
 
+# hot-script: rules the end of a round.
 func _end_round(current_tick: int, outcome: GSMatchRules.Outcome) -> void:
 	var winner := rules.round_winner(scoreboard, teams)
 
@@ -547,12 +548,12 @@ func _end_round(current_tick: int, outcome: GSMatchRules.Outcome) -> void:
 		rounds_won[winner] = int(rounds_won.get(winner, 0)) + 1
 
 	respawns.clear()
-
 	round_ended.emit(round_number, winner, outcome)
 
 	if _match_is_over(winner):
+		_last_winner = rules.series_winner(rounds_won, winner)
 		_transition(State.MATCH_END, current_tick)
-		match_ended.emit(winner, outcome)
+		match_ended.emit(_last_winner, outcome)
 		return
 
 	_transition(State.INTERMISSION, current_tick)
@@ -567,18 +568,16 @@ func _match_is_over(_winner: int) -> bool:
 			return true
 
 	# A best-of series has a bound on how many rounds can be played, and without it a
-	# series of draws runs forever.
-	var played := 0
-	for team in rounds_won.keys():
-		played += int(rounds_won[team])
-
-	return round_number >= rules.rounds_to_win * 2 - 1 and played > 0
+	# series of draws, or a free-for-all, runs forever.
+	return round_number >= rules.rounds_to_win * 2 - 1
 
 
 # --- Players ---------------------------------------------------------------
 
 ## Adds a player. Assigns them a team in a team mode.
+# hot-script: rules a player joining.
 func add_player(key: String, display_name: String, tick: int, wanted_team: int = 0) -> GSResult:
+	var before := scoreboard.presence(key)
 	var record := scoreboard.join(key, display_name)
 	record.last_active_tick = tick
 
@@ -586,6 +585,7 @@ func add_player(key: String, display_name: String, tick: int, wanted_team: int =
 		var assigned := teams.assign(key, tick, wanted_team)
 
 		if not assigned.ok:
+			scoreboard.undo_join(key, before)
 			return assigned
 
 	# A player joining mid-round is queued rather than spawned here: spawning from a

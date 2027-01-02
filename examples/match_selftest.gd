@@ -13,7 +13,7 @@ extends "res://examples/match_selftest_base.gd"
 ## player someone else's kills, an autobalancer that switches the same person twice,
 ## and two machines that disagree about which spawn point was chosen.
 
-const CHECKS := 179
+const CHECKS := 182
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
@@ -41,6 +41,7 @@ func _run() -> void:
 	_test_flow_warmup()
 	_test_flow_deathmatch()
 	_test_flow_rounds()
+	SeriesCapChecks.run(self)
 	_test_team_assignment()
 	_test_team_spawn_tags()
 	_test_balance()
@@ -52,9 +53,7 @@ func _run() -> void:
 	_test_freed_spawn_points()
 	_test_player_idle()
 
-	print("")
-	print("%d passed, %d failed" % [_passed, _failed])
-
+	print("\n%d passed, %d failed" % [_passed, _failed])
 	for line in _failures:
 		print("  FAIL  %s" % line)
 
@@ -1078,6 +1077,7 @@ func _test_balance() -> void:
 	_done()
 
 
+## A capped series: drawn rounds still count toward the cap, and the rounds decide it.
 func _test_elimination() -> void:
 	_section("elimination")
 

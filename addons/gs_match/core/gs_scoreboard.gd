@@ -106,6 +106,21 @@ func forget(key: String) -> void:
 	_drop(key)
 
 
+## -1 for no record, 0 for an absent one, 1 for a present one.
+# hot-script: rules a player joining.
+func presence(key: String) -> int:
+	return -1 if not has(key) else int(find(key).present)
+
+
+## Puts the table back to what presence() said before a join that was then refused.
+# hot-script: rules a refused join.
+func undo_join(key: String, before: int) -> void:
+	if before < 0:
+		forget(key)
+	elif before == 0:
+		find(key).present = false
+
+
 ## Drops the longest-absent records to make room.
 ##
 ## Absent records only: evicting a present player's record loses the score of someone
