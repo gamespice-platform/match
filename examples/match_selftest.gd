@@ -13,7 +13,7 @@ extends "res://examples/match_selftest_base.gd"
 ## player someone else's kills, an autobalancer that switches the same person twice,
 ## and two machines that disagree about which spawn point was chosen.
 
-const CHECKS := 180
+const CHECKS := 181
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
@@ -1068,6 +1068,11 @@ func _test_balance() -> void:
 
 ## A capped series: drawn rounds still count toward the cap, and the rounds decide it.
 func _test_series_cap() -> void:
+	var refused := _make_match(_quick_rules(), true)
+	refused.rules.team_based = true
+	var added := refused.add_player("carol", "Carol", 0, 99)
+	_check(not added.ok and not refused.scoreboard.has("carol"), "a refused join leaves no record")
+
 	var rules := GSMatchRules.team_deathmatch(2)
 	rules.warmup_sec = 0.5
 	rules.countdown_sec = 0.2

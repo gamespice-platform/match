@@ -591,6 +591,8 @@ func _match_winner(round_winner: int) -> int:
 
 ## Adds a player. Assigns them a team in a team mode.
 func add_player(key: String, display_name: String, tick: int, wanted_team: int = 0) -> GSResult:
+	var known := scoreboard.find(key)
+	var was_present := known != null and known.present
 	var record := scoreboard.join(key, display_name)
 	record.last_active_tick = tick
 
@@ -598,6 +600,11 @@ func add_player(key: String, display_name: String, tick: int, wanted_team: int =
 		var assigned := teams.assign(key, tick, wanted_team)
 
 		if not assigned.ok:
+			# A refused join leaves the scoreboard as it was.
+			if known == null:
+				scoreboard.forget(key)
+			elif not was_present:
+				record.present = false
 			return assigned
 
 	# A player joining mid-round is queued rather than spawned here: spawning from a
