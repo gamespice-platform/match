@@ -144,7 +144,7 @@ var round_number: int = 0
 ## Tick the current state began on.
 var state_since_tick: int = 0
 
-## Rounds won, by team id. Free-for-all uses key 0 for "rounds played".
+## Rounds won, by team id. A drawn round and a free-for-all round add nothing.
 var rounds_won: Dictionary = {}
 
 var _spawn_points: Array[GSSpawnPoint] = []
@@ -548,8 +548,9 @@ func _end_round(current_tick: int, outcome: GSMatchRules.Outcome) -> void:
 	round_ended.emit(round_number, winner, outcome)
 
 	if _match_is_over(winner):
+		_last_winner = _match_winner(winner)
 		_transition(State.MATCH_END, current_tick)
-		match_ended.emit(winner, outcome)
+		match_ended.emit(_last_winner, outcome)
 		return
 
 	_transition(State.INTERMISSION, current_tick)
@@ -564,12 +565,26 @@ func _match_is_over(_winner: int) -> bool:
 			return true
 
 	# A best-of series has a bound on how many rounds can be played, and without it a
-	# series of draws runs forever.
-	var played := 0
-	for team in rounds_won.keys():
-		played += int(rounds_won[team])
+	# series of draws, or a free-for-all, runs forever.
+	return round_number >= rules.rounds_to_win * 2 - 1
 
-	return round_number >= rules.rounds_to_win * 2 - 1 and played > 0
+
+## The series' winner: the team with the most rounds, 0 when level or free-for-all.
+## A single-round match is won by whoever won the round.
+func _match_winner(round_winner: int) -> int:
+	if rules.rounds_to_win <= 1:
+		return round_winner
+
+	var best := 0
+	var top := 0
+	for team in rounds_won.keys():
+		var won := int(rounds_won[team])
+		if won > top:
+			best = int(team)
+			top = won
+		elif won == top:
+			best = 0
+	return best
 
 
 # --- Players ---------------------------------------------------------------

@@ -13,7 +13,7 @@ extends "res://examples/match_selftest_base.gd"
 ## player someone else's kills, an autobalancer that switches the same person twice,
 ## and two machines that disagree about which spawn point was chosen.
 
-const CHECKS := 178
+const CHECKS := 180
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
@@ -41,6 +41,7 @@ func _run() -> void:
 	_test_flow_warmup()
 	_test_flow_deathmatch()
 	_test_flow_rounds()
+	_test_series_cap()
 	_test_team_assignment()
 	_test_team_spawn_tags()
 	_test_balance()
@@ -1063,6 +1064,46 @@ func _test_balance() -> void:
 	graced.queue_free()
 	remove_child(graced)
 	_done()
+
+
+## A capped series: drawn rounds still count toward the cap, and the rounds decide it.
+func _test_series_cap() -> void:
+	var rules := GSMatchRules.team_deathmatch(2)
+	rules.warmup_sec = 0.5
+	rules.countdown_sec = 0.2
+	rules.time_limit_sec = 2.0
+	rules.min_players = 2
+	rules.rounds_to_win = 2
+	rules.intermission_sec = 0.5
+	rules.match_end_sec = 0.5
+
+	var capped := _make_match(rules, true)
+	capped.start(0)
+	capped.add_player("alice", "Alice", 0, 1)
+	capped.add_player("bob", "Bob", 0, 2)
+	var ended: Array = []
+	capped.match_ended.connect(func(winner: int, _outcome: int) -> void: ended.append(winner))
+	var tick := _advance(capped, 1, 80)
+	for kill in range(2):
+		capped.report_kill("alice", "bob", &"rifle", tick)
+		tick = _advance(capped, tick, 20)
+	var _t := _advance_to_end(capped, tick)
+	_check(capped.round_number == 3 and ended == [1], "two drawn rounds after a red one: red takes the match", "%d %s" % [capped.round_number, str(ended)])
+
+	var drawn := _make_match(rules, true)
+	drawn.start(0)
+	drawn.add_player("alice", "Alice", 0, 1)
+	drawn.add_player("bob", "Bob", 0, 2)
+	var _u := _advance_to_end(drawn, 1)
+	_check(drawn.state == GSMatch.State.MATCH_END and drawn.last_winner() == 0, "a series of draws ends at the cap, level")
+
+
+func _advance_to_end(node: GSMatch, from: int) -> int:
+	var at := from
+	while node.state != GSMatch.State.MATCH_END and at < from + 2000:
+		node.tick(at)
+		at += 1
+	return at
 
 
 func _test_elimination() -> void:
